@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Today Tomorrow Whenever</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="search-wrap">
+        <input type="search" id="search" placeholder="Sök på tavlan…  Ctrl+F" aria-label="Sök på tavlan och i arkivet">
+        <output id="hits" aria-live="polite"></output>
+      </div>
+
+      <div class="actions">
+        <button id="finishedToggleBtn" class="secondary-button" type="button">
+          Visa Finished
+        </button>
+        <button id="moveCompletedBtn" class="secondary-button" type="button" title="Flyttar markerade anteckningar till Finished">
+          Arkivera klara
+        </button>
+        <button id="hideAppBtn" class="secondary-button" type="button" title="Döljer appen men låter den ligga kvar i bakgrunden">
+          Dölj
+        </button>
+        <button id="settingsBtn" class="secondary-button ghost" type="button" aria-haspopup="dialog">
+          Inställningar
+        </button>
+      </div>
+    </header>
+
+    <p id="storageError" role="alert" hidden></p>
+    <section class="board" aria-label="Planeringstavla">
+      <article class="lane" data-lane="today">
+        <div class="lane-header">
+          <h2>Today</h2>
+          <span class="counter" id="count-today">0</span>
+        </div>
+
+        <form class="note-form" data-form-lane="today">
+          <input type="text" placeholder="Ny anteckning..." aria-label="Ny anteckning för Today" maxlength="220" />
+          <button type="submit">+</button>
+        </form>
+
+        <div class="notes" data-notes-lane="today"></div>
+      </article>
+
+    </section>
+
+    <section id="finishedPanel" class="finished-panel is-hidden" aria-label="Finished">
+      <article class="lane finished-lane" data-lane="finished">
+        <div class="lane-header">
+          <div><small>ARKIV · AVSLUTADE KORT</small><h2>Finished</h2></div>
+          <span class="counter" id="count-finished">0</span>
+        </div>
+
+        <div class="notes" data-notes-lane="finished"></div>
+      </article>
+    </section>
+  </main>
+
+  <dialog id="settings" class="details-panel" aria-labelledby="settingsTitle">
+    <form id="settingsForm">
+      <header class="editor-header">
+        <h2 id="settingsTitle">Inställningar</h2>
+        <button type="submit">Spara</button>
+      </header>
+      <div class="editor-body">
+        <fieldset class="themes">
+          <legend>Färgtema</legend>
+          <label data-theme="pink"><input type="radio" name="theme" value="pink"><span>Rosa</span></label>
+          <label data-theme="gray"><input type="radio" name="theme" value="gray"><span>Ljusgrå</span></label>
+          <label data-theme="sand"><input type="radio" name="theme" value="sand"><span>Beige</span></label>
+          <label data-theme="blue"><input type="radio" name="theme" value="blue"><span>Hav</span></label>
+          <label data-theme="mint"><input type="radio" name="theme" value="mint"><span>Mint</span></label>
+          <label data-theme="lilac"><input type="radio" name="theme" value="lilac"><span>Lavendel</span></label>
+          <label data-theme="peach"><input type="radio" name="theme" value="peach"><span>Aprikos</span></label>
+          <label data-theme="sage"><input type="radio" name="theme" value="sage"><span>Salvia</span></label>
+        </fieldset>
+        <h3>Kolumner på tavlan</h3>
+        <div class="column-names">
+          <label>Today<input name="today" maxlength="32" placeholder="Today"></label>
+          <label>Tomorrow<input name="tomorrow" maxlength="32" placeholder="Tomorrow"></label>
+          <label>Whenever<input name="whenever" maxlength="32" placeholder="Whenever"></label>
+        </div>
+        <div id="extraColumns"></div>
+        <button type="button" class="add-row" id="addColumn">+ Lägg till kolumn</button>
+        <label class="archive-label">Arkiv för avslutade kort<input name="finished" maxlength="32" placeholder="Finished"></label>
+        <section>
+          <label><input type="checkbox" name="pinStars"> Fäst stjärnmarkerade kort överst</label>
+        </section>
+        <details class="palette-settings">
+          <summary>Färgmarkeringar</summary>
+          <div id="palette"></div>
+          <button type="button" class="add-row" id="addColor">+ Lägg till färg</button>
+        </details>
+        <section>
+          <label class="size-control">Textstorlek
+            <input name="size" type="range" min="12" max="22" step="1">
+            <output id="sizeValue"></output>
+          </label>
+          <p id="sampleText">Boka ett möte med teamet</p>
+          <label><input type="checkbox" name="showTools"> Visa alltid kortens verktyg</label>
+        </section>
+        <section>
+          <label><input type="checkbox" name="onTop"> Visa appen över andra fönster</label>
+          <label><input type="checkbox" name="launch"> Starta när jag loggar in i Windows</label>
+          <small id="launchHint">Autostart finns i den installerade Windows-versionen.</small>
+        </section>
+        <p class="backup-help">De fem senaste dagskopiorna av tavlan sparas i Datamapp → backups.</p>
+        <p id="settingsError" role="alert" hidden></p>
+        <footer>
+          <button type="button" id="openDataFolderBtn">Datamapp</button>
+          <button type="button" id="resetView">Återställ utseende</button>
+          <button type="button" id="cancelSettings">Avbryt</button>
+        </footer>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="cardMenu" popover="auto" role="menu" aria-label="Kortmeny"></div>
+
+  <div id="undoToast" class="undo-toast is-hidden" role="status" aria-live="polite">
+    <span id="undoMessage"></span>
+    <button id="undoButton" type="button">Ångra</button>
+    <button id="dismissUndoButton" class="dismiss-undo-button" type="button" aria-label="Stäng">×</button>
+  </div>
+
+  <template id="note-template">
+    <article class="note" draggable="true">
+      <div class="note-main">
+        <label class="done-toggle" title="Markera som klar">
+          <input type="checkbox" aria-label="Markera anteckningen som klar" />
+          <span></span>
+        </label>
+
+        <div class="note-actions" role="group" aria-label="Kortverktyg">
+          <button class="star-button" type="button" title="Markera som viktig" aria-label="Markera som viktig" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.85 5.85 6.45.95-4.65 4.55 1.1 6.4L12 17.7l-5.75 3.05 1.1-6.4L2.7 9.8l6.45-.95Z"/></svg>
+          </button>
+          <button class="delete-button" type="button" title="Ta bort anteckning" aria-label="Ta bort anteckning">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+          </button>
+          <button class="bold-button" type="button" title="Fet text" aria-label="Växla fet text" aria-pressed="false">B</button>
+          <button class="reminder-button" type="button" title="Påminnelse" aria-label="Ställ in påminnelse">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </button>
+          <button class="details-button" type="button" title="Redigera kort och checklista" aria-label="Redigera kort och checklista" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M4 12h.01M12 12h.01M20 12h.01"/></svg>
+          </button>
+        </div>
+        <textarea class="note-text" rows="1" spellcheck="true" aria-label="Anteckningstext" data-focus-role="text"></textarea>
+      </div>
+
+      <div class="note-meta" aria-live="polite">
+        <span class="reminder-summary is-hidden"></span>
+        <span class="repeat-summary is-hidden"></span>
+        <button type="button" class="checklist-summary is-hidden" aria-expanded="false" title="Visa eller dölj checklistan"></button>
+        <span class="link-summary is-hidden"></span>
+      </div>
+
+      <div class="quick-list" hidden></div>
+      <div class="note-progress is-hidden" aria-label="Progress">
+        <div class="note-progress-track"><span></span></div>
+        <output>0%</output>
+      </div>
+
+      <div class="reminder-row" popover="auto" role="group" aria-label="Påminnelse">
+        <strong>Påminnelse</strong>
+        <button type="button" class="reminder-close">Klar</button>
+        <input class="reminder-input" type="datetime-local" aria-label="Påminnelse" data-focus-role="reminder" />
+        <button class="quick-reminder-button" type="button" data-reminder-days="1">+1 dygn</button>
+        <button class="quick-reminder-button" type="button" data-reminder-days="7">+1 vecka</button>
+        <button class="clear-reminder-button" type="button">Rensa</button>
+      </div>
+
+      <dialog closedby="any" class="details-panel" aria-label="Redigera kort">
+        <header class="editor-header">
+          <h2>Redigera kort</h2>
+          <span class="editor-lane"></span>
+          <button type="button" class="editor-close">Stäng</button>
+        </header>
+        <div class="editor-body">
+        <label class="editor-label">Anteckning
+          <textarea autofocus class="editor-text" rows="2" data-focus-role="editor-text"></textarea>
+        </label>
+          <div class="color-options" role="group" aria-label="Färgmarkering"></div>
+          <section class="detail-section checklist-section" aria-label="Checklista">
+            <div class="detail-heading-row">
+              <h3>Checklista</h3>
+              <span class="checklist-count"></span>
+            </div>
+            <div class="checklist-items"></div>
+            <form class="checklist-form">
+              <input class="new-checklist-input" type="text" maxlength="180" placeholder="Lägg till punkt..." aria-label="Ny punkt i checklistan" data-focus-role="new-checklist" />
+              <button type="submit">Lägg till</button>
+            </form>
+          </section>
+
+          <details class="detail-section link-section">
+            <summary>Länk<span class="link-status"></span></summary>
+            <div class="link-row">
+              <input class="link-input" type="url" inputmode="url" placeholder="https://..." aria-label="Länk för anteckningen" data-focus-role="link" />
+              <button class="open-link-button" type="button">Öppna</button>
+            </div>
+          </details>
+
+          <details class="detail-section recurrence-section">
+            <summary>Upprepning<span class="repeat-status"></span></summary>
+            <div class="recurrence-row">
+              <select class="recurrence-type" aria-label="Typ av upprepning" data-focus-role="recurrence-type">
+                <option value="">Ingen</option>
+                <option value="weekly">Varje vecka</option>
+              </select>
+              <select class="recurrence-weekday" aria-label="Veckodag" data-focus-role="recurrence-weekday">
+                <option value="1">Måndag</option>
+                <option value="2">Tisdag</option>
+                <option value="3">Onsdag</option>
+                <option value="4">Torsdag</option>
+                <option value="5">Fredag</option>
+                <option value="6">Lördag</option>
+                <option value="0">Söndag</option>
+              </select>
+            </div>
+            <p class="recurrence-help">När uppgiften markeras klar återkommer den på vald veckodag.</p>
+            <p class="next-occurrence-summary is-hidden"></p>
+          </details>
+
+          <details class="detail-section progress-section">
+            <summary>Framsteg<span class="progress-status"></span></summary>
+            <div class="progress-toggle-row">
+              <label>
+                <input class="progress-enabled" type="checkbox" />
+                Visa på kortet
+              </label>
+            </div>
+            <div class="progress-controls">
+              <input class="progress-input" type="range" min="0" max="100" step="5" value="0" aria-label="Progress i procent" data-focus-role="progress" />
+              <output>0%</output>
+            </div>
+            <p class="progress-help">Andelen klara punkter i checklistan avgör procenten.</p>
+          </details>
+        </div>
+      </dialog>
+    </article>
+  </template>
+
+  <script src="note-core.js"></script>
+  <script src="board-ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
