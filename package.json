@@ -7,7 +7,9 @@
     "start": "electron .",
     "dev": "set \"ELECTRON_RUN_AS_NODE=\" && electron . --test-board",
     "test": "node --test --test-isolation=none test/*.test.js",
-    "dist": "electron-builder --win nsis --publish never"
+    "dist": "electron-builder --win nsis --publish never",
+    "mcp:preview": "set \"ELECTRON_RUN_AS_NODE=\" && electron . --mcp-preview",
+    "mcp:config": "node mcp-preview/config.cjs"
   },
   "author": "Martin Larsson",
   "license": "MIT",
