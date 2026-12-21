@@ -918,3 +918,15 @@ body {
   background: var(--soft);
 }
 #cardMenu i { flex: 0 0 12px; height: 12px; border-radius: 50%; }
+
+#aiSettings, .language { padding: 14px; background: #ffffffa6; border-radius: 14px; }
+.language { display: flex; justify-content: space-between; align-items: center; }
+.language select { font: inherit; border: 1px solid #0002; border-radius: 8px; padding: 5px 12px; }
+#aiSettings summary { cursor: pointer; font-weight: 700; }
+#aiSettings label { display: block; margin-top: 10px; }
+#aiSettings p, #aiSettings code, #aiSettings output { font-size: 13px; line-height: 1.5; margin: 10px 0; }
+#aiSettings code { display: block; overflow-wrap: anywhere; user-select: text; padding: 10px; background: white; border-radius: 8px; }
+#aiSettings output { display: block; font-weight: 650; }
+.ai-grants { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 4px; }
+.ai-buttons:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; }
+#aiSettings button { padding: 8px 12px; font-size: 13px; border-radius: 12px; cursor: pointer; }

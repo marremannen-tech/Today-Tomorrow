@@ -31,4 +31,13 @@ function writeBoard(file, board, now = new Date()) {
   fs.renameSync(file + ".tmp", file);
 }
 
-module.exports = { readBoard, writeBoard };
+function snapshot(file) {
+  const dir = path.join(path.dirname(file),"backups");
+  fs.mkdirSync(dir,{recursive:true});
+  const name = "before-ai-" + Date.now() + ".json";
+  fs.writeFileSync(path.join(dir,name),JSON.stringify(readBoard(file),null,2),{flag:"wx"});
+  const copies = fs.readdirSync(dir).filter(x => /^before-ai-[0-9]+[.]json$/.test(x)).sort();
+  for (const old of copies.slice(0,-3)) fs.unlinkSync(path.join(dir,old));
+}
+
+module.exports = { readBoard, writeBoard, snapshot };

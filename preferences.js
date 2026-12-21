@@ -11,6 +11,7 @@ function normalizePreferences(input) {
   }
   const size = input?.size;
   return {
+    language: input?.language === "en" ? "en" : "sv",
     labels,
     theme: ["pink", "gray", "sand", "blue", "mint", "lilac", "peach", "sage"].includes(input?.theme) ? input.theme : "pink",
     size: Number.isInteger(size) && size >= 12 && size <= 22 ? size : 14,
@@ -19,7 +20,7 @@ function normalizePreferences(input) {
   };
 }
 
-function registerPreferences({ app, ipcMain, window }) {
+function registerPreferences({ app, ipcMain, window, changed = () => {} }) {
   const file = path.join(app.getPath("userData"), "preferences.json");
   const canLaunch = process.platform === "win32" && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE;
   let prefs;
@@ -28,6 +29,7 @@ function registerPreferences({ app, ipcMain, window }) {
   } catch {
     prefs = normalizePreferences();
   }
+  changed(prefs);
   window.setAlwaysOnTop(prefs.onTop);
 
   function read() {
@@ -41,6 +43,7 @@ function registerPreferences({ app, ipcMain, window }) {
     fs.writeFileSync(file + ".tmp", JSON.stringify(next, null, 2));
     fs.renameSync(file + ".tmp", file);
     prefs = next;
+    changed(next);
     window.setAlwaysOnTop(next.onTop);
     if (canLaunch && typeof input.launch === "boolean" && input.launch !== read().launch) {
       app.setLoginItemSettings({ openAtLogin: input.launch });

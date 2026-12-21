@@ -21,7 +21,7 @@ test("preferences trim labels and reject invalid sizes and flags", () => {
   });
   assert.deepEqual(prefs, {
     labels: { today: "Idag", tomorrow: "Tomorrow", whenever: "Whenever", finished: "Finished" },
-    size: 14, theme: "pink", onTop: false, showTools: false
+    language:"sv", size: 14, theme: "pink", onTop: false, showTools: false
   });
 });
 

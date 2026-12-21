@@ -2,6 +2,7 @@
 <html lang="sv">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Today Tomorrow Whenever</title>
   <link rel="stylesheet" href="style.css" />
@@ -67,6 +68,15 @@
         <button type="submit">Spara</button>
       </header>
       <div class="editor-body">
+        <label class="language">Språk / Language
+          <select name="language"><option value="sv">Svenska</option><option value="en">English</option></select>
+        </label>
+        <details id="aiSettings">
+          <summary>AI · MCP</summary>
+          <strong>Inte installerat</strong>
+          <p>Experimentellt stöd för AI-assistenter utvecklas separat. Den här versionen kan inte ansluta till din tavla via MCP.</p>
+          <button type="button" id="aiLearn">Läs mer på GitHub ↗</button>
+        </details>
         <fieldset class="themes">
           <legend>Färgtema</legend>
           <label data-theme="pink"><input type="radio" name="theme" value="pink"><span>Rosa</span></label>
@@ -246,6 +256,7 @@
     </article>
   </template>
 
+  <script src="i18n.js"></script>
   <script src="note-core.js"></script>
   <script src="board-ui.js"></script>
   <script src="app.js"></script>

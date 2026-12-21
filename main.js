@@ -2,12 +2,13 @@ const { app, BrowserWindow, ipcMain, shell, Tray, Menu, Notification } = require
 const path = require("path");
 const fs = require("fs");
 
-const testBoard = !app.isPackaged && process.argv.includes("--test-board");
-const windowTitle = testBoard ? "Today Tomorrow Whenever – Testtavla" : "Today Tomorrow Whenever";
+const mcpPreview = !app.isPackaged && process.argv.includes("--mcp-preview");
+const testBoard = mcpPreview || (!app.isPackaged && process.argv.includes("--test-board"));
+const windowTitle = mcpPreview ? "Today Tomorrow Whenever – MCP-labb" : testBoard ? "Today Tomorrow Whenever – Testtavla" : "Today Tomorrow Whenever";
 
 // Separate the test profile before Electron acquires its single-instance lock.
 if (testBoard) {
-  const profile = path.join(app.getPath("appData"), "today-tomorrow-whenever-dev");
+  const profile = path.join(app.getPath("appData"), mcpPreview ? "ttw-mcp-preview" : "today-tomorrow-whenever-dev");
   fs.mkdirSync(profile, { recursive: true });
   app.setPath("userData", profile);
   app.setPath("sessionData", profile);
@@ -58,26 +59,28 @@ function ensureDataFile() {
   return filePath;
 }
 
-function createTray() {
-  if (tray) return;
+function createTray(en) {
+  if (!tray) {
 
   tray = new Tray(path.join(__dirname, "assets", "icon.png"));
   tray.setToolTip(windowTitle);
 
+    tray.on("double-click", () => showMainWindow());
+  }
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: "Visa appen",
+      label: en ? "Show app" : "Visa appen",
       click: () => showMainWindow()
     },
     {
-      label: "Dölj appen",
+      label: en ? "Hide app" : "Dölj appen",
       click: () => {
         if (mainWindow) mainWindow.hide();
       }
     },
     { type: "separator" },
     {
-      label: "Avsluta",
+      label: en ? "Quit" : "Avsluta",
       click: () => {
         isQuiting = true;
         app.quit();
@@ -86,7 +89,6 @@ function createTray() {
   ]);
 
   tray.setContextMenu(contextMenu);
-  tray.on("double-click", () => showMainWindow());
 }
 
 function showMainWindow() {
@@ -116,6 +118,7 @@ function createWindow() {
     autoHideMenuBar: true,
     show: true,
     webPreferences: {
+      additionalArguments: mcpPreview ? ["--ttw-lab"] : [],
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false
@@ -126,7 +129,10 @@ function createWindow() {
   if (testBoard) {
     mainWindow.on("page-title-updated", (event) => event.preventDefault());
   }
-  require("./preferences").registerPreferences({ app, ipcMain, window: mainWindow });
+  require("./preferences").registerPreferences({ app, ipcMain, window: mainWindow, changed(prefs) {
+    createTray(prefs.language === "en");
+  }});
+  if (mcpPreview) require("./mcp-preview/bridge").start(app, mainWindow, ipcMain);
   mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
 
   mainWindow.on("close", (event) => {
@@ -136,7 +142,7 @@ function createWindow() {
     }
   });
 
-  createTray();
+
 }
 
 app.on("before-quit", () => {

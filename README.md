@@ -2,18 +2,18 @@
 
 A personal Kanban board for Windows. Put a task in **Today**, drag it to **Tomorrow** if plans change, or keep it in **Whenever** until you have time. Your board stays on your computer and works offline without an account.
 
-[![Download for Windows x64](https://img.shields.io/badge/Download_for_Windows_x64-v1.3.0-35624b?style=for-the-badge&logo=windows)](https://github.com/marremannen-tech/Today-Tomorrow/releases/download/v1.3.0/Today-Tomorrow-Whenever-Setup-1.3.0.exe)
+[![Download for Windows x64](https://img.shields.io/badge/Download_for_Windows_x64-v1.4.0-35624b?style=for-the-badge&logo=windows)](https://github.com/marremannen-tech/Today-Tomorrow/releases/download/v1.4.0/Today-Tomorrow-Whenever-Setup-1.4.0.exe)
 
-[Download the Windows installer · 96.2 MiB](https://github.com/marremannen-tech/Today-Tomorrow/releases/download/v1.3.0/Today-Tomorrow-Whenever-Setup-1.3.0.exe) · [Release notes](https://github.com/marremannen-tech/Today-Tomorrow/releases/tag/v1.3.0) · [MIT license](LICENSE)
+[Download the Windows installer · 96.2 MiB](https://github.com/marremannen-tech/Today-Tomorrow/releases/download/v1.4.0/Today-Tomorrow-Whenever-Setup-1.4.0.exe) · [Release notes](https://github.com/marremannen-tech/Today-Tomorrow/releases/tag/v1.4.0) · [MIT license](LICENSE)
 
-**Language** · Version 1.3.0 has a Swedish interface. This guide includes the Swedish button names so you can follow along.
+**Language** · Switch between Swedish and English in **Inställningar → Språk / Language**. Select **Spara** to apply. This guide uses the Swedish button names.
 
 ![A sample board with three columns, a starred workshop card and its checklist, color labels and progress bars](docs/screenshots/board.png)
 
 ## Install on Windows
 
-1. On a Windows x64 PC, [download the installer](https://github.com/marremannen-tech/Today-Tomorrow/releases/download/v1.3.0/Today-Tomorrow-Whenever-Setup-1.3.0.exe). If you are on the Releases page, choose the **.exe** under **Assets**. The source archives are for developers.
-2. Open **Today-Tomorrow-Whenever-Setup-1.3.0.exe** and follow the setup wizard. Keep the default folder or choose your own.
+1. On a Windows x64 PC, [download the installer](https://github.com/marremannen-tech/Today-Tomorrow/releases/download/v1.4.0/Today-Tomorrow-Whenever-Setup-1.4.0.exe). If you are on the Releases page, choose the **.exe** under **Assets**. The source archives are for developers.
+2. Open **Today-Tomorrow-Whenever-Setup-1.4.0.exe** and follow the setup wizard. Keep the default folder or choose your own.
 3. Launch **Today Tomorrow Whenever** from the Start menu or desktop shortcut.
 
 The installer includes Electron and everything needed to run the app. You do not need Node.js, npm, Git, Python or a GitHub account.
@@ -26,10 +26,10 @@ The installer includes Electron and everything needed to run the app. You do not
 Run this in the folder containing the installer.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 ".\Today-Tomorrow-Whenever-Setup-1.3.0.exe"
+Get-FileHash -Algorithm SHA256 ".\Today-Tomorrow-Whenever-Setup-1.4.0.exe"
 ```
 
-The expected SHA-256 digest is `76c17964b14739b9638a6e2d1b5c64057b657fcb0d286476e4a4abca9491fa3e`.
+The expected SHA-256 digest is `a6c9184c7b357d18daac50379dcd5778a7567a0f460ca7abc6952381d1e3e565`.
 
 </details>
 
@@ -63,7 +63,9 @@ The app keeps up to five daily board snapshots in `backups`. They live on the sa
 
 ## AI Integration
 
-Experimental MCP support is being developed separately. The standard Windows installer does not include this integration.
+The standard Windows installer does not include a connector. Settings shows the integration as **Not installed**. The optional [MCP preview branch](https://github.com/marremannen-tech/Today-Tomorrow/tree/mcp-preview) includes the source and [setup guide](https://github.com/marremannen-tech/Today-Tomorrow/blob/mcp-preview/mcp-preview/README.md) for a separate test board. It cannot access your installed board.
+
+[Download MCP preview source (.zip)](https://github.com/marremannen-tech/Today-Tomorrow/archive/refs/heads/mcp-preview.zip)
 
 **Security notice**
 When installing in windows it may trigger security detection because of integrations localy in windows.
@@ -82,7 +84,7 @@ npm.cmd run dev
 
 The development board uses `%APPDATA%\today-tomorrow-whenever-dev`. It starts empty and stays separate from the installed app. **`npm.cmd start` uses your regular board.**
 
-To build the Windows installer and portable executable locally, run `npm.cmd run dist -- --publish never`. Output goes to `dist`.
+Build the standard Windows installer with `npm.cmd run dist`. Output goes to `dist/standard-1.4.0`.
 
 [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/marremannen-tech/Today-Tomorrow/issues) · [MIT license](LICENSE)
 

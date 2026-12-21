@@ -1,13 +1,13 @@
 {
   "name": "today-tomorrow-whenever",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "En liten Windows desktop-app för Today, Tomorrow, Whenever och Finished.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "dev": "set \"ELECTRON_RUN_AS_NODE=\" && electron . --test-board",
-    "test": "node --test --test-isolation=none",
-    "dist": "electron-builder --win nsis portable"
+    "test": "node --test --test-isolation=none test/*.test.js",
+    "dist": "electron-builder --win nsis --publish never"
   },
   "author": "Martin Larsson",
   "license": "MIT",
@@ -19,7 +19,7 @@
     "appId": "se.martinlarsson.todaytomorrowwhenever",
     "productName": "Today Tomorrow Whenever",
     "directories": {
-      "output": "dist"
+      "output": "dist/standard-1.4.0"
     },
     "files": [
       "main.js",
@@ -31,8 +31,7 @@
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ],
       "icon": "assets/icon.ico"
     },

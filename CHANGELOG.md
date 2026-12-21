@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 · Swedish and English
+
+- Choose Swedish or English in Settings. Existing notes and custom labels keep their original text.
+- See experimental AI integration information in Settings. The standard installer has no MCP server or launcher.
+- Explore the optional MCP source on the separate mcp-preview branch using a dedicated test board.
+
+Quit the previous version from the tray and back up your data folder before upgrading.
+
 ## 1.3.0 · First public release
 
 - Add custom columns and reorder them by dragging their headings.

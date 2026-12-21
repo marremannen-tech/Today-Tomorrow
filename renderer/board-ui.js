@@ -56,7 +56,7 @@ function filterBoard() {
   }
   document.body.classList.toggle("searching", Boolean(query));
   document.querySelector("#moveCompletedBtn").disabled = Boolean(query);
-  document.querySelector("#hits").textContent = query ? (total ? total + " träffar · " + archived + " i arkivet" : "Inga träffar") : "";
+  document.querySelector("#hits").textContent = query ? (total ? total + tr(" träffar · ") + archived + tr(" i arkivet") : tr("Inga träffar")) : "";
   renderFinishedPanel();
 }
 
@@ -83,7 +83,7 @@ function setupCardExtras(card, note) {
       button.setAttribute("aria-pressed", String(button.dataset.id === (selected?.id || "")));
     }
   }
-  for (const color of [{id: "", name: "Ingen färg"}, ...state.colors]) {
+  for (const color of [{id: "", name: tr("Ingen färg")}, ...state.colors]) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = color.name;
@@ -134,7 +134,7 @@ function addSettingRow(container, entry, isColor) {
   const name = document.createElement("input");
   name.type = "text";
   name.maxLength = 32;
-  name.placeholder = isColor ? "Färgens betydelse" : "Namn på kolumn";
+  name.placeholder = isColor ? tr("Färgens betydelse") : tr("Namn på kolumn");
   name.setAttribute("aria-label", name.placeholder);
   name.value = entry.name;
   name.required = true;
@@ -142,15 +142,15 @@ function addSettingRow(container, entry, isColor) {
     const color = document.createElement("input");
     color.type = "color";
     color.value = entry.color;
-    color.setAttribute("aria-label", "Välj färg");
+    color.setAttribute("aria-label", tr("Välj färg"));
     row.append(color);
   }
   const remove = document.createElement("button");
   remove.type = "button";
   remove.textContent = "×";
-  remove.setAttribute("aria-label", "Ta bort " + (entry.name || name.placeholder));
+  remove.setAttribute("aria-label", tr("Ta bort ") + (entry.name || name.placeholder));
   remove.disabled = isColor ? allLanes().some(id => state[id].some(note => note.colorId === entry.id)) : Boolean(state[entry.id]?.length);
-  remove.title = remove.disabled ? "Flytta korten eller ta bort färgen från dem först" : "Ta bort";
+  remove.title = remove.disabled ? tr("Flytta korten eller ta bort färgen från dem först") : tr("Ta bort");
   remove.onclick = () => row.remove();
   row.append(name, remove);
   container.append(row);
@@ -174,7 +174,7 @@ function readBoardSettings() {
   const colors = [];
   for (const row of document.querySelectorAll("#extraColumns > div, #palette > div")) {
     const name = row.querySelector('[type="text"]').value.trim();
-    if (!name) throw new RangeError("Ange ett namn för varje kolumn och färg.");
+    if (!name) throw new RangeError(tr("Ange ett namn för varje kolumn och färg."));
     const id = row.dataset.id;
     const color = row.querySelector('[type="color"]');
     if (color) colors.push({id, name, color: color.value});
@@ -209,7 +209,7 @@ function clearColumnDrag() {
 function bindColumnDrag(column) {
   const header = column.querySelector(".lane-header");
   header.draggable = true;
-  header.title = "Dra för att flytta kolumnen";
+  header.title = tr("Dra för att flytta kolumnen");
   header.addEventListener("dragstart", event => {
     draggedColumn = column.dataset.lane;
     event.dataTransfer.effectAllowed = "move";
@@ -274,21 +274,21 @@ function openCardMenu(event, id) {
   function page(view) {
     menu.replaceChildren();
     if (view === "move") {
-      item("‹  Flytta till", () => page("root"));
+      item(tr("‹  Flytta till"), () => page("root"));
       for (const target of activeLanes()) {
         if (target !== lane) item(laneLabel(target), () => run("move", target));
       }
     } else if (view === "color") {
-      item("‹  Färgmarkering", () => page("root"));
-      item("Ingen färg", () => run("color", ""), null, !note.colorId);
+      item(tr("‹  Färgmarkering"), () => page("root"));
+      item(tr("Ingen färg"), () => run("color", ""), null, !note.colorId);
       for (const color of state.colors) {
         item(color.name, () => run("color", color.id), color.color, color.id === note.colorId);
       }
     } else {
-      item("Duplicera", () => run("duplicate"));
-      item("Flytta till  ›", () => page("move"));
-      item("Färgmarkering  ›", () => page("color"));
-      if (lane !== "finished") item("Arkivera", () => run("archive"));
+      item(tr("Duplicera"), () => run("duplicate"));
+      item(tr("Flytta till  ›"), () => page("move"));
+      item(tr("Färgmarkering  ›"), () => page("color"));
+      if (lane !== "finished") item(tr("Arkivera"), () => run("archive"));
     }
     if (!menu.matches(":popover-open")) menu.showPopover();
     menu.style.left = Math.max(8, Math.min(x || rect.left, innerWidth - menu.offsetWidth - 10)) + "px";
@@ -320,7 +320,7 @@ async function performCardAction(id, action, value) {
     state[lane].splice(index, 1);
     state[value].push(note);
     await saveAndRender();
-    offerUndo(original, "Kortet flyttades från arkivet");
+    offerUndo(original, tr("Kortet flyttades från arkivet"));
   } else if (action === "archive" && lane !== "finished") {
     original.completion = completionState(note);
     if (!note.done) {
@@ -331,18 +331,18 @@ async function performCardAction(id, action, value) {
     state[lane].splice(index, 1);
     state.finished.push(note);
     await saveAndRender();
-    offerUndo(original, "Kortet arkiverades");
+    offerUndo(original, tr("Kortet arkiverades"));
   } else if (action === "duplicate") {
     const copy = window.NoteCore.duplicateCard(note, createId);
     if (lane === "finished") state.today.push(copy);
     else state[lane].splice(index + 1, 0, copy);
     await saveAndRender();
-    offerUndo({ type: "remove-copy", noteId: copy.id }, lane === "finished" ? "Kopia i " + laneLabel("today") : "Kortet duplicerades");
+    offerUndo({ type: "remove-copy", noteId: copy.id }, lane === "finished" ? tr("Kopia i ") + laneLabel("today") : tr("Kortet duplicerades"));
   } else if (action === "color") {
     const colorId = note.colorId;
     note.colorId = value;
     await saveAndRender();
-    offerUndo({type: "restore-color", noteId: id, colorId}, "Färgmarkeringen ändrades");
+    offerUndo({type: "restore-color", noteId: id, colorId}, tr("Färgmarkeringen ändrades"));
   }
 }
 

@@ -40,19 +40,21 @@ let preferences;
 init().catch(() => {
   const error = document.querySelector("#storageError");
   error.hidden = false;
-  error.textContent = "Tavlan kunde inte öppnas eller sparas. Kontrollera notes.json och mappen backups i datamappen.";
+  error.textContent = tr("Tavlan kunde inte öppnas eller sparas. Kontrollera notes.json och mappen backups i datamappen.");
   document.querySelector(".board").inert = true;
   document.querySelector("#settingsBtn").onclick = () => window.notesApi.openDataFolder();
 });
 
 async function init() {
+  const initial = await window.preferencesApi.load();
+  setLanguage(initial.language, laneTemplate, template.content);
   state = normalizeState(await window.notesApi.load(), { createId });
   activateDueRecurrences(state, { createId });
   await saveState();
   syncColumns();
   render();
 
-  setupPreferences();
+  await setupPreferences();
   search.addEventListener("input", filterBoard);
   bindLane(document.querySelector(".finished-lane"));
   document.querySelector("#finishedToggleBtn").setAttribute("aria-controls", "finishedPanel");
@@ -63,7 +65,7 @@ async function init() {
     if (moves.length === 0) return;
 
     await saveAndRender();
-    const message = moves.length === 1
+    const message = document.documentElement.lang === "en" ? "Completed cards moved · " + moves.length : moves.length === 1
       ? "1 klar anteckning flyttades"
       : `${moves.length} klara anteckningar flyttades`;
     offerUndo({ type: "restore-moves", moves }, message);
@@ -107,6 +109,12 @@ async function init() {
 
   setInterval(checkReminders, 15000);
   await checkReminders();
+  if (window.labApi) {
+    const banner = document.createElement("p");
+    banner.textContent = "MCP-labb · Separat testtavla · Använd endast exempeldata. Avsluta via aktivitetsfältet för att koppla från.";
+    document.querySelector(".app-shell").prepend(banner);
+    window.labApi.connect(handleLabRequest);
+  }
 }
 
 function compactField(field) {
@@ -161,7 +169,7 @@ function renderFinishedPanel() {
   const button = document.querySelector("#finishedToggleBtn");
 
   panel.classList.toggle("is-hidden", !finishedVisible);
-  button.textContent = (finishedVisible ? "Dölj arkiv" : "Arkiv") + " (" + state.finished.length + ")";
+  button.textContent = (finishedVisible ? tr("Dölj arkiv") : tr("Arkiv")) + " (" + state.finished.length + ")";
   button.setAttribute("aria-expanded", String(finishedVisible));
 }
 
@@ -350,7 +358,7 @@ function createNoteElement(note, lane, index) {
     };
 
     await setNoteReminder(note.id, "", element);
-    offerUndo(action, "Påminnelsen rensades");
+    offerUndo(action, tr("Påminnelsen rensades"));
   });
 
   recurrenceType.addEventListener("change", async () => {
@@ -456,7 +464,7 @@ function createNoteElement(note, lane, index) {
 
     state[current.lane].splice(current.index, 1);
     await saveAndRender();
-    offerUndo(action, "Anteckningen togs bort");
+    offerUndo(action, tr("Anteckningen togs bort"));
   });
 
   function renderChecklistItems() {
@@ -479,7 +487,7 @@ function createNoteElement(note, lane, index) {
 
       itemCheckbox.type = "checkbox";
       itemCheckbox.checked = item.done;
-      itemCheckbox.setAttribute("aria-label", `Markera ${item.text} som klar`);
+      itemCheckbox.setAttribute("aria-label", document.documentElement.lang === "en" ? `Complete ${item.text}` : `Markera ${item.text} som klar`);
 
       itemText.rows = 1;
       itemText.className = "checklist-text-input";
@@ -487,12 +495,12 @@ function createNoteElement(note, lane, index) {
       itemText.maxLength = 180;
       itemText.dataset.focusRole = "checklist-item";
       itemText.dataset.checklistItemId = item.id;
-      itemText.setAttribute("aria-label", "Text för checklistpunkt");
+      itemText.setAttribute("aria-label", tr("Text för checklistpunkt"));
 
       removeButton.type = "button";
       removeButton.className = "remove-checklist-button";
       removeButton.textContent = "×";
-      removeButton.setAttribute("aria-label", `Ta bort ${item.text}`);
+      removeButton.setAttribute("aria-label", tr("Ta bort ") + item.text);
 
       itemCheckbox.addEventListener("change", async () => {
         const latest = findChecklistItem(note.id, item.id);
@@ -534,7 +542,7 @@ function createNoteElement(note, lane, index) {
         const inputs = checklistItems.querySelectorAll(".checklist-text-input");
         const nextInput = inputs[itemIndex] || inputs[itemIndex - 1] || newChecklistInput;
         nextInput.focus();
-        offerUndo(action, "Checklistpunkten togs bort");
+        offerUndo(action, tr("Checklistpunkten togs bort"));
       });
 
       row.append(itemCheckbox, itemText, removeButton);
@@ -578,7 +586,7 @@ function applyNotePresentation(element, note, lane) {
   checkbox.checked = note.done;
   starButton.classList.toggle("is-active", note.starred);
   starButton.setAttribute("aria-pressed", String(note.starred));
-  starButton.title = note.starred ? "Ta bort viktig-markering" : "Markera som viktig";
+  starButton.title = note.starred ? tr("Ta bort viktig-markering") : tr("Markera som viktig");
   starButton.setAttribute("aria-label", starButton.title);
   boldButton.classList.toggle("is-active", note.bold);
   boldButton.setAttribute("aria-pressed", String(note.bold));
@@ -589,7 +597,7 @@ function applyNotePresentation(element, note, lane) {
   setSummary(
     repeatSummary,
     note.recurrence
-      ? `↻ ${note.recurrenceArchived ? "Tidigare varje" : "Varje"} ${weekdayLabel(note.recurrence.weekday)}`
+      ? `↻ ${note.recurrenceArchived ? tr("Tidigare varje") : tr("Varje")} ${document.documentElement.lang === 'en' ? ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][note.recurrence.weekday] : weekdayLabel(note.recurrence.weekday)}`
       : ""
   );
   setSummary(
@@ -597,7 +605,7 @@ function applyNotePresentation(element, note, lane) {
     checklistStats.total ? `☑ ${checklistStats.completed}/${checklistStats.total}` : ""
   );
   setSummary(linkSummary, formatLinkSummary(note.link));
-  element.querySelector(".link-status").textContent = formatLinkSummary(note.link) || (note.link ? "Kontrollera adressen" : "");
+  element.querySelector(".link-status").textContent = formatLinkSummary(note.link) || (note.link ? tr("Kontrollera adressen") : "");
   element.querySelector(".repeat-status").textContent = repeatSummary.textContent;
   element.querySelector(".progress-status").textContent = note.progressEnabled ? displayedProgress + "%" : "";
   element.querySelector(".progress-help").hidden = !checklistStats.total;
@@ -608,13 +616,13 @@ function applyNotePresentation(element, note, lane) {
   if (note.recurrence) recurrenceWeekday.value = String(note.recurrence.weekday);
   setSummary(
     nextOccurrenceSummary,
-    note.nextOccurrenceOn ? `Nästa gång: ${formatDateKey(note.nextOccurrenceOn)}` : ""
+    note.nextOccurrenceOn ? `${document.documentElement.lang === "en" ? "Next" : "Nästa gång"}: ${formatDateKey(note.nextOccurrenceOn)}` : ""
   );
 
   progressEnabled.checked = note.progressEnabled;
   progressInput.disabled = checklistStats.total > 0;
   progressInput.title = checklistStats.total > 0
-    ? "Progress räknas automatiskt från checklistan"
+    ? tr("Progress räknas automatiskt från checklistan")
     : "";
   progressInput.value = String(displayedProgress);
   progressControlOutput.value = `${displayedProgress}%`;
@@ -668,7 +676,7 @@ async function moveNoteToLaneEnd(noteId, targetLane) {
   state[targetLane].push(current.note);
 
   await saveAndRender();
-  offerUndo({ type: "move-note", noteId, ...original }, "Anteckningen flyttades");
+  offerUndo({ type: "move-note", noteId, ...original }, tr("Anteckningen flyttades"));
 }
 
 async function moveNoteToPosition(noteId, targetLane, targetIndex) {
@@ -687,7 +695,7 @@ async function moveNoteToPosition(noteId, targetLane, targetIndex) {
   state[targetLane].splice(insertIndex, 0, current.note);
 
   await saveAndRender();
-  offerUndo({ type: "move-note", noteId, ...original }, "Anteckningen flyttades");
+  offerUndo({ type: "move-note", noteId, ...original }, tr("Anteckningen flyttades"));
 }
 
 function moveCompletedToFinished() {
@@ -742,7 +750,7 @@ async function saveState() {
     error.hidden = true;
   } catch (err) {
     error.hidden = false;
-    error.textContent = "Ändringarna kunde inte sparas. Kontrollera datamappen och ledigt diskutrymme.";
+    error.textContent = tr("Ändringarna kunde inte sparas. Kontrollera datamappen och ledigt diskutrymme.");
     throw err;
   }
 }
@@ -965,7 +973,7 @@ async function checkReminders() {
       changed = true;
 
       await window.reminderApi.show({
-        title: `Påminnelse: ${laneLabel(lane)}`,
+        title: `${tr("Påminnelse")}: ${laneLabel(lane)}`,
         body: note.text || "Du har en uppgift."
       });
     }
@@ -984,7 +992,7 @@ function formatReminder(value) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("sv-SE", {
+  return new Intl.DateTimeFormat((document.documentElement.lang === "en" ? "en-GB" : "sv-SE"), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -997,7 +1005,7 @@ function formatDateKey(value) {
   const date = new Date(`${value}T12:00:00`);
   if (!Number.isFinite(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat("sv-SE", {
+  return new Intl.DateTimeFormat((document.documentElement.lang === "en" ? "en-GB" : "sv-SE"), {
     weekday: "long",
     day: "numeric",
     month: "long"
@@ -1057,11 +1065,11 @@ function applyPreferences(value) {
     const column = document.querySelector('[data-lane="' + lane + '"].lane');
     const label = laneLabel(lane);
     column.querySelector("h2").textContent = label;
-    column.querySelector(".note-form input")?.setAttribute("aria-label", "Ny anteckning för " + label);
+    column.querySelector(".note-form input")?.setAttribute("aria-label", tr("Ny anteckning för ") + label);
     column.querySelectorAll(".editor-lane").forEach(tag => tag.textContent = label);
   }
   document.querySelector("#finishedPanel").setAttribute("aria-label", laneLabel("finished"));
-  document.querySelector("#moveCompletedBtn").title = "Flytta klara kort till " + laneLabel("finished");
+  document.querySelector("#moveCompletedBtn").title = tr("Flytta klara kort till ") + laneLabel("finished");
   renderFinishedPanel();
 }
 
@@ -1069,6 +1077,7 @@ async function setupPreferences() {
   const dialog = document.querySelector("#settings");
   const form = document.querySelector("#settingsForm");
   const fields = form.elements;
+  document.querySelector("#aiLearn").onclick = () => window.linkApi.open("https://github.com/marremannen-tech/Today-Tomorrow#ai-integration");
   const error = document.querySelector("#settingsError");
   const button = document.querySelector("#settingsBtn");
   const save = form.querySelector('[type="submit"]');
@@ -1097,6 +1106,7 @@ async function setupPreferences() {
   button.onclick = () => {
     error.hidden = true;
     if (preferences) {
+      fields.language.value = preferences.language;
       fillView(preferences);
       fillBoardSettings();
       dialog.querySelector(".editor-body").scrollTop = 0;
@@ -1106,7 +1116,7 @@ async function setupPreferences() {
       document.querySelector("#launchHint").hidden = preferences.canLaunch;
     } else {
       error.hidden = false;
-      error.textContent = "Starta om appen för att läsa in inställningarna.";
+      error.textContent = tr("Starta om appen för att läsa in inställningarna.");
       save.disabled = true;
     }
     dialog.showModal();
@@ -1119,6 +1129,7 @@ async function setupPreferences() {
     try {
       const pending = readBoardSettings();
       const result = await window.preferencesApi.save({
+        language: fields.language.value,
         labels: Object.fromEntries(LANES.map(lane => [lane, fields[lane].value.trim()])),
         size: fields.size.valueAsNumber,
         theme: fields.theme.value,
@@ -1128,15 +1139,16 @@ async function setupPreferences() {
       });
       await saveBoardSettings(pending);
       applyPreferences(result);
+      if (result.language !== document.documentElement.lang) return location.reload();
       if (result.canLaunch && launch !== result.launch) {
         fields.launch.checked = result.launch;
-        error.textContent = "Kontrollera autostart i Windows. Övriga inställningar har sparats.";
+        error.textContent = tr("Kontrollera autostart i Windows. Övriga inställningar har sparats.");
         error.hidden = false;
       } else {
         dialog.close();
       }
     } catch (err) {
-      error.textContent = err instanceof RangeError ? err.message : "Kunde inte spara alla inställningar. Försök igen.";
+      error.textContent = err instanceof RangeError ? err.message : tr("Kunde inte spara alla inställningar. Försök igen.");
       error.hidden = false;
       error.scrollIntoView({block:"nearest"});
     } finally {
@@ -1194,4 +1206,91 @@ function bindLane(laneElement) {
     clearDropMarkers();
     draggedNoteId = null;
   });
+}
+
+// The running board owns all writes.
+async function handleLabRequest({ tool, args, requestId }) {
+  const live = false;
+  const board = live ? "Today Tomorrow Whenever" : "MCP preview";
+  const lanes = activeLanes();
+  if (tool === "board_info") {
+    return {
+      board, colors:state.colors,
+      now: window.NoteCore.toDateTimeLocalValue(new Date()),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      columns: lanes.map(id => ({ id, name: laneLabel(id), count: state[id].length }))
+    };
+  }
+  if (tool === "list_notes" || live && tool === "list_archive") {
+    const source = tool === "list_archive" ? ["finished"] : lanes;
+    const matches = source.flatMap(lane => state[lane].filter(note => !args.query ||
+      window.NoteCore.matchesSearch(note,args.query,state.colors.find(c => c.id === note.colorId)?.name))
+      .map(({id,text,starred,reminderAt,done,colorId,checklist,link}) =>
+        ({id,lane,text,starred,reminderAt,done,colorId,checklist,link})));
+    const offset = args.offset || 0;
+    return { total:matches.length, notes:matches.slice(offset,offset+50) };
+  }
+  const actions = {
+    create_note:["Skapa kort","Create card"], move_note:["Flytta kort","Move card"],
+    set_reminder:["Ställ in påminnelse","Set reminder"], clear_reminder:["Rensa påminnelse","Clear reminder"],
+    edit_note:["Ändra text","Edit text"],set_star:["Ändra prioritet","Change priority"],
+    set_checklist:["Ersätt checklistan","Replace checklist"],set_color:["Byt färg","Change color"]
+  };
+  if (!Object.hasOwn(actions,tool) || (!live && !["create_note","move_note","set_reminder"].includes(tool)))
+    return {error:"Unknown tool."};
+  if (document.querySelector("dialog[open], .reminder-row:popover-open") || draggedNoteId || draggedColumn) {
+    return { error: "Finish editing the board first." };
+  }
+  const creating = tool === "create_note";
+  const found = creating ? null : findNote(args.id);
+  if (!creating && (!found || found.lane === "finished" || found.note.done)) {
+    return { error: "Active note not found." };
+  }
+  const lane = creating || tool === "move_note" ? args.lane : found.lane;
+  if (!lanes.includes(lane)) return { error: "Unknown active column. Call board_info." };
+  if (creating && (typeof args.text !== "string" || !args.text.trim() || args.text.length > 220)) {
+    return { error: "Provide 1 to 220 characters." };
+  }
+  const reminder = creating || tool === "set_reminder" ? args.reminderAt : undefined;
+  if (tool === "set_reminder" || reminder !== undefined) {
+    const date = new Date(reminder);
+    if (typeof reminder !== "string" || !Number.isFinite(date.getTime()) || date <= new Date()
+      || window.NoteCore.toDateTimeLocalValue(date) !== reminder) {
+      return { error: "Use a future local time YYYY-MM-DDTHH:mm." };
+    }
+  }
+  if (tool === "edit_note" && (typeof args.text !== "string" || !args.text.trim() || args.text.length > 4000))
+    return {error:"Invalid text."};
+  if (tool === "set_star" && typeof args.starred !== "boolean") return {error:"Invalid priority."};
+  if (tool === "set_color" && args.colorId !== "" && !state.colors.some(c => c.id === args.colorId))
+    return {error:"Unknown color."};
+  if (tool === "set_checklist" && (!Array.isArray(args.items) || args.items.length > 30 ||
+    args.items.some(i => typeof i?.text !== "string" || !i.text.trim() || i.text.length > 180 || typeof i.done !== "boolean")))
+    return {error:"Invalid checklist."};
+  const note = creating ? createNote(args.text.trim(), { createId }) : found.note;
+  if (creating) {
+    note.starred = args.starred === true;
+    state[lane].push(note);
+  }
+  if (tool === "move_note" && found.lane !== lane) {
+    state[found.lane].splice(found.index, 1);
+    state[lane].push(note);
+  }
+  if (tool === "edit_note") note.text = args.text.trim();
+  if (tool === "set_star") note.starred = args.starred;
+  if (tool === "set_color") note.colorId = args.colorId;
+  if (tool === "set_checklist") note.checklist = args.items.map(i => ({id:createId(),text:i.text.trim(),done:i.done}));
+  if (tool === "clear_reminder") {
+    note.reminderAt = "";
+    note.reminded = false;
+    note.repeatReminderTime = "";
+  }
+  if (reminder !== undefined) {
+    note.reminderAt = reminder;
+    note.reminded = false;
+    note.repeatReminderTime = getTimeFromDateTimeLocal(reminder);
+  }
+  await saveState();
+  renderPreservingFocus();
+  return { board, id: note.id, lane, starred: note.starred, reminderAt: note.reminderAt };
 }
