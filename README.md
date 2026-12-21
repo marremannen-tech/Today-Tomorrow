@@ -61,6 +61,15 @@ The app keeps up to five daily board snapshots in `backups`. They live on the sa
 - **Upgrade** — Quit from the tray, copy your data folder to a safe location, then run the new installer under the same Windows account. Avoid opening a board with custom columns in version 1.2.0, which cannot preserve them.
 - **Restore a board** — Quit from the tray. Rename the current `notes.json` to keep it safe. Copy the desired dated snapshot from `backups` into the data folder, rename the copy to `notes.json` and reopen the app.
 
+## AI Integration
+
+Experimental MCP support is being developed separately. The standard Windows installer does not include this integration.
+
+**Security notice**
+When installing in windows it may trigger security detection because of integrations localy in windows.
+Security software may respond differently depending on the environment and organizational policies. Never disable or bypass security protections to install this integration.
+All AI connections are disabled by default.
+
 ## Run from source
 
 For development on Windows, use Node.js 24 and npm. From the project directory, run the following in PowerShell.
