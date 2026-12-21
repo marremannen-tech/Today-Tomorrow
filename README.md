@@ -1,3 +1,9 @@
+# MCP preview · Windows development branch
+
+**[Start here — setup and ChatGPT connection](mcp-preview/README.md)** · [Standard Windows app](https://github.com/marremannen-tech/Today-Tomorrow/releases/tag/v1.4.0)
+
+This branch runs a separate test board. The Windows download below is the standard edition without MCP.
+
 # Today, Tomorrow, Whenever
 
 A personal Kanban board for Windows. Put a task in **Today**, drag it to **Tomorrow** if plans change, or keep it in **Whenever** until you have time. Your board stays on your computer and works offline without an account.
